@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fichaforte.com.br/sitemap.xml
