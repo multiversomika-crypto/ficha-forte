@@ -634,6 +634,31 @@ details p{padding:0 28px 20px 0;font-size:.96rem}
 
 <a class="float-wa" id="float-wa" href="https://wa.me/5561998119995?text=Oi%2C%20Paulo.%20Quero%20uma%20auditoria%20da%20ficha%20da%20minha%20empresa%20no%20Google." target="_blank" rel="noopener noreferrer" aria-label="Pedir auditoria gratuita pelo WhatsApp"><svg class="ico" aria-hidden="true"><use href="#wa"/></svg>Fale com Paulo</a>
 
+<style>
+.ff-chat-btn{position:fixed;left:14px;bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:8px;background:#111;color:#fff;border:1px solid #111;border-radius:100px;padding:12px 18px;font-weight:800;font-size:.85rem;min-height:48px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.ff-chat-btn .dot{width:8px;height:8px;border-radius:50%;background:#F5B731}
+.ff-chat{position:fixed;left:14px;bottom:76px;z-index:50;width:min(360px,calc(100vw - 28px));background:#fff;border:1px solid #deded7;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.22);overflow:hidden;font-family:Arial,Helvetica,sans-serif}
+.ff-chat[hidden]{display:none}
+.ff-chat-head{background:#111;color:#fff;padding:14px 16px}
+.ff-chat-head strong{display:block;font-size:.95rem}
+.ff-chat-head span{font-size:.78rem;color:#c6c6bd}
+.ff-chat-body{height:280px;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:.9rem;line-height:1.5}
+.ff-msg{max-width:88%;padding:10px 12px;border-radius:12px}
+.ff-msg.bot{background:#f1f0eb;color:#111;align-self:flex-start}
+.ff-msg.user{background:#111;color:#fff;align-self:flex-end}
+.ff-chat-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.ff-chat-quick button{border:1px solid #deded7;background:#FAFAF7;border-radius:100px;padding:7px 11px;font-size:.8rem;cursor:pointer}
+.ff-chat-form{display:flex;gap:8px;padding:12px;border-top:1px solid #deded7}
+.ff-chat-form input{flex:1;border:1px solid #deded7;border-radius:8px;padding:10px;font-size:.9rem}
+.ff-chat-form button{background:#F5B731;border:0;border-radius:8px;padding:10px 14px;font-weight:800;cursor:pointer}
+</style>
+<div class="ff-chat" id="ff-chat" hidden role="dialog" aria-label="Atendente virtual da Ficha Forte">
+  <div class="ff-chat-head"><strong>Atendente Ficha Forte</strong><span>Assistente virtual · triagem gratuita · o Paulo assume a conversa</span></div>
+  <div class="ff-chat-body" id="ff-chat-body"></div>
+  <div class="ff-chat-quick" id="ff-chat-quick"></div>
+  <form class="ff-chat-form" id="ff-chat-form"><input id="ff-chat-input" type="text" placeholder="Digite sua mensagem..." autocomplete="off" aria-label="Mensagem"><button type="submit">Enviar</button></form>
+</div>
+<button class="ff-chat-btn" id="ff-chat-btn" type="button" aria-expanded="false"><span class="dot"></span>Atendente virtual</button>
 <script>
 'use strict';
 document.getElementById('year').textContent = String(new Date().getFullYear());
@@ -669,6 +694,43 @@ if('IntersectionObserver' in window && sections.length){
   }, {rootMargin: '-40% 0px -55% 0px'});
   sections.forEach(function(s){ currentObs.observe(s); });
 }
+/* Atendente virtual da Ficha Forte: triagem por regras, sem custo, sem IA externa.
+   Coleta nome do negócio, cidade e link da ficha e encaminha para o WhatsApp do Paulo.
+   Nunca promete nota, ranking ou vendas, nem pede senha. */
+(function(){
+  var panel=document.getElementById('ff-chat'), btn=document.getElementById('ff-chat-btn'),
+  body=document.getElementById('ff-chat-body'), quick=document.getElementById('ff-chat-quick'),
+  form=document.getElementById('ff-chat-form'), input=document.getElementById('ff-chat-input');
+  if(!panel||!btn) return;
+  var step=0, data={nome:'',cidade:'',link:''};
+  var wa='https://wa.me/5561998119995?text='+encodeURIComponent('Oi, Paulo. Quero uma auditoria da ficha da minha empresa no Google.');
+  function add(text,who){var d=document.createElement('div');d.className='ff-msg '+who;d.textContent=text;body.appendChild(d);body.scrollTop=body.scrollHeight;}
+  function setQuick(items){quick.innerHTML='';items.forEach(function(t){var b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=function(){send(t);};quick.appendChild(b);});}
+  function greet(){body.innerHTML='';step=0;data={nome:'',cidade:'',link:''};
+    add('Oi! Sou o atendente virtual da Ficha Forte. Faço a triagem gratuita e o Paulo assume a conversa.','bot');
+    add('Qual é o nome do seu negócio?','bot');setQuick([]);}
+  function send(text){
+    if(!text) return; add(text,'user');
+    var t=text.toLowerCase();
+    if(step===0){data.nome=text;step=1;add('Obrigado, '+text+'. Em qual cidade fica o negócio?','bot');return;}
+    if(step===1){data.cidade=text;step=2;add('Perfeito. Cola aqui o link da ficha no Google Maps, se tiver. Se não tiver, escreve "não tenho".','bot');return;}
+    if(step===2){data.link=text;step=3;
+      var msg='Oi, Paulo. Sou da empresa '+data.nome+', de '+data.cidade+'. Link da ficha: '+data.link+'. Quero uma auditoria gratuita da Ficha Forte.';
+      add('Pronto! Vou te encaminhar para o WhatsApp do Paulo com esses dados. A auditoria gratuita leva até 1 dia útil.','bot');
+      setQuick(['Falar com o Paulo no WhatsApp','Recomeçar']);
+      var a=document.createElement('a');a.href='https://wa.me/5561998119995?text='+encodeURIComponent(msg);a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir WhatsApp com meus dados';a.style.cssText='display:block;margin:4px 14px 14px;background:#F5B731;color:#111;text-align:center;padding:12px;border-radius:9px;font-weight:800';body.appendChild(a);body.scrollTop=body.scrollHeight;return;}
+    if(t.indexOf('preço')>-1||t.indexOf('valor')>-1||t.indexOf('custa')>-1){add('A implantação é R$ 147 para as 5 primeiras empresas, com auditoria, organização da ficha e plaquinha NFC/QR inclusa. O acompanhamento opcional é R$ 79/mês. Sem promessa de nota, ranking ou vendas.','bot');return;}
+    if(t.indexOf('auditoria')>-1){add('A auditoria gratuita mostra o que está faltando na sua ficha e o que pode melhorar. Prazo de até 1 dia útil. Quer começar? Me diz o nome do negócio.','bot');return;}
+    if(t.indexOf('placa')>-1||t.indexOf('plaquinha')>-1){add('A plaquinha NFC/QR fica no balcão e leva o cliente direto para avaliar no Google. Ela está inclusa na implantação de R$ 147.','bot');return;}
+    if(t.indexOf('falar com o paulo')>-1){window.open(wa,'_blank');return;}
+    if(t.indexOf('recomeçar')>-1||t.indexOf('recomecar')>-1){greet();return;}
+    add('Entendi. Para avançar, me diz o nome do negócio, ou pergunta sobre preço, auditoria ou plaquinha. Se preferir, fala direto com o Paulo no WhatsApp.','bot');
+  }
+  btn.addEventListener('click',function(){var open=panel.hidden;panel.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(open&&!body.children.length)greet();});
+  form.addEventListener('submit',function(e){e.preventDefault();var v=input.value.trim();input.value='';send(v);});
+  setQuick(['Quero a auditoria gratuita','Quanto custa?','O que é a plaquinha?']);
+  quick.addEventListener('click',function(e){if(e.target.tagName==='BUTTON'&&!body.children.length)greet();});
+})();
 </script>
 </body>
 </html>
